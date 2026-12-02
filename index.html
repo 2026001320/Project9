@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP8266 스마트 디지털 시계 & 습도 모니터</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="status-dot" id="connDot"></span>
+        <div>
+          <h1>ESP8266 스마트 디지털 시계</h1>
+          <p class="subtitle" id="connStatusText">연결 확인 중...</p>
+        </div>
+      </div>
+      <div class="ip-connect">
+        <input
+          type="text"
+          id="espIpInput"
+          placeholder="ESP8266 IP (예: 192.168.0.50)"
+          aria-label="ESP8266 IP 주소"
+        />
+        <button id="connectBtn" class="btn btn-secondary">연결</button>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- 현재 시간 & 16x2 LCD 미리보기 -->
+      <section class="card clock-card">
+        <div class="card-header">
+          <h2>현재 시각</h2>
+          <span class="badge" id="modeBadge">데모 모드</span>
+        </div>
+        <div class="digital-time" id="digitalTime">00:00:00</div>
+        <div class="digital-date" id="digitalDate">2026년 12월 2일 수요일</div>
+
+        <div class="lcd-section">
+          <div class="lcd-label">16×2 LCD 화면 미리보기</div>
+          <div class="lcd-screen" role="region" aria-label="16x2 LCD 미리보기">
+            <div class="lcd-row" id="lcdRow1">13:14:00  ALM:ON</div>
+            <div class="lcd-row" id="lcdRow2">T:23.5C  H:48.0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DHT11 습도 & 온도 모니터링 -->
+      <section class="card sensor-card">
+        <div class="card-header">
+          <h2>DHT11 온습도 센서</h2>
+          <span class="comfort-badge" id="comfortBadge">쾌적</span>
+        </div>
+
+        <div class="sensor-metrics">
+          <div class="metric-box humidity-box">
+            <span class="metric-label">현재 습도</span>
+            <div class="metric-value">
+              <span id="humidityValue">--</span><span class="unit">%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="humidityBar" style="width: 0%"></div>
+            </div>
+            <div class="scale-labels">
+              <span>0% (건조)</span>
+              <span>40~60% (쾌적)</span>
+              <span>100% (습함)</span>
+            </div>
+          </div>
+
+          <div class="metric-box temp-box">
+            <span class="metric-label">현재 온도</span>
+            <div class="metric-value">
+              <span id="tempValue">--</span><span class="unit">°C</span>
+            </div>
+            <p class="metric-note" id="lastUpdated">마지막 측정: 방금 전</p>
+          </div>
+        </div>
+
+        <div class="demo-controls" id="demoControls">
+          <label for="simHumidity">데모 습도 조절: <strong id="simHumidityLabel">48%</strong></label>
+          <input type="range" id="simHumidity" min="15" max="90" value="48" />
+        </div>
+      </section>
+
+      <!-- 부저 알림 제어 -->
+      <section class="card alarm-card">
+        <div class="card-header">
+          <h2>알림 (부저) 제어</h2>
+          <span class="alarm-state-pill" id="alarmStatePill">알림 켜짐</span>
+        </div>
+
+        <div class="alarm-toggle-row">
+          <div>
+            <div class="toggle-title">알림 활성화</div>
+            <div class="toggle-desc">설정한 시각에 부저 울림을 켜거나 끕니다.</div>
+          </div>
+          <label class="switch" aria-label="알림 켜기 또는 끄기">
+            <input type="checkbox" id="alarmToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="alarm-time-row">
+          <label for="alarmTimeInput">알림 시각 설정</label>
+          <div class="time-input-group">
+            <input type="time" id="alarmTimeInput" value="07:30" />
+            <button id="saveAlarmBtn" class="btn btn-primary">저장</button>
+          </div>
+        </div>
+
+        <div class="buzzer-actions">
+          <button id="testBuzzerBtn" class="btn btn-secondary">부저 테스트</button>
+          <button id="stopBuzzerBtn" class="btn btn-danger">알림음 중지</button>
+        </div>
+
+        <div class="toast" id="toastMsg" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
