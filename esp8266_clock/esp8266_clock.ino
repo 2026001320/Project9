@@ -8,8 +8,8 @@
 // ========================
 // 1. 사용자 Wi-Fi 설정
 // ========================
-const char* WIFI_SSID = "ce403lab";
-const char* WIFI_PASSWORD = "Ce403LaB";
+const char* WIFI_SSID = "403CLASS";
+const char* WIFI_PASSWORD = "403CLASS";
 
 // ========================
 // 2. 핀 번호 설정 (NodeMCU / ESP8266 기준)
@@ -102,7 +102,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     .controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     input[type="time"] {
       flex: 1; min-width: 130px; background: #0f172a; border: 1px solid var(--border);
-      color: var(--text); padding: 10px; border-radius: 10px; font-size: 1rem;
+      color: var(--text); color-scheme: dark; padding: 10px; border-radius: 10px; font-size: 1rem;
     }
     button {
       border: none; border-radius: 10px; padding: 10px 16px;
@@ -171,6 +171,8 @@ T:--.-C H:--.-%</div>
 
   <script>
     const $ = (id) => document.getElementById(id);
+    let alarmDirty = false;
+    let lastAlarmSaveAt = 0;
     function toast(t) { $('toast').textContent = t; setTimeout(() => $('toast').textContent = '', 2500); }
 
     async function refresh() {
@@ -185,9 +187,11 @@ T:--.-C H:--.-%</div>
         const h = Number(d.humidity);
         $('comfortPill').textContent = h < 40 ? '건조' : (h <= 60 ? '쾌적' : '습함');
 
-        $('alarmToggle').checked = d.alarmEnabled;
-        if (document.activeElement !== $('alarmTime')) $('alarmTime').value = d.alarmTime;
-        $('alarmPill').textContent = d.isRinging ? '울리는 중!' : (d.alarmEnabled ? `켜짐 (${d.alarmTime})` : '꺼짐');
+        if (Date.now() - lastAlarmSaveAt > 2000) {
+          $('alarmToggle').checked = d.alarmEnabled;
+          if (document.activeElement !== $('alarmTime') && !alarmDirty) $('alarmTime').value = d.alarmTime;
+          $('alarmPill').textContent = d.isRinging ? '울리는 중!' : (d.alarmEnabled ? `켜짐 (${d.alarmTime})` : '꺼짐');
+        }
 
         const r1 = `${d.time}  ${d.alarmEnabled ? 'ALM:ON ' : 'ALM:OFF'}`;
         const r2 = `T:${Number(d.temperature).toFixed(1)}C H:${Number(d.humidity).toFixed(1)}%`;
@@ -197,12 +201,18 @@ T:--.-C H:--.-%</div>
       }
     }
 
+    $('alarmTime').addEventListener('input', () => { alarmDirty = true; });
+    $('alarmTime').addEventListener('change', () => { alarmDirty = true; });
+
     async function saveAlarm() {
+      lastAlarmSaveAt = Date.now();
       const body = new URLSearchParams({
         enabled: $('alarmToggle').checked ? '1' : '0',
         time: $('alarmTime').value
       });
       await fetch('/api/alarm', { method: 'POST', body });
+      alarmDirty = false;
+      lastAlarmSaveAt = Date.now();
       toast('알림 설정이 저장되었습니다.');
       refresh();
     }
@@ -331,7 +341,6 @@ void setup() {
 
   // 한국 표준시 (KST = UTC+9)
   configTime(9 * 3600, 0, "pool.ntp.org", "time.google.com");
-
   server.on("/", HTTP_GET, handleRoot);
   server.on("/api/status", HTTP_GET, handleStatus);
   server.on("/api/alarm", HTTP_POST, handleAlarm);
