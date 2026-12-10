@@ -371,6 +371,7 @@ body {
   background: #0f172a;
   border: 1px solid var(--card-border);
   color: var(--text-main);
+  color-scheme: dark;
   padding: 10px 12px;
   border-radius: 10px;
   font-size: 1rem;

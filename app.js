@@ -3,6 +3,8 @@ const state = {
   isConnected: false,
   alarmEnabled: true,
   alarmTime: "07:30",
+  alarmTimeDirty: false,
+  lastAlarmUpdateAt: 0,
   isRinging: false,
   humidity: 48.0,
   temperature: 23.5,
@@ -130,7 +132,9 @@ function updateSensorUI() {
 
 function updateAlarmUI() {
   els.alarmToggle.checked = state.alarmEnabled;
-  els.alarmTimeInput.value = state.alarmTime;
+  if (document.activeElement !== els.alarmTimeInput && !state.alarmTimeDirty) {
+    els.alarmTimeInput.value = state.alarmTime;
+  }
 
   els.alarmStatePill.classList.remove("off", "ringing");
   if (state.isRinging) {
@@ -168,9 +172,11 @@ async function fetchStatus() {
 
     state.humidity = Number(data.humidity ?? state.humidity);
     state.temperature = Number(data.temperature ?? state.temperature);
-    state.alarmEnabled = Boolean(data.alarmEnabled);
-    if (data.alarmTime) state.alarmTime = data.alarmTime;
-    state.isRinging = Boolean(data.isRinging);
+    if (Date.now() - state.lastAlarmUpdateAt > 2000) {
+      state.alarmEnabled = Boolean(data.alarmEnabled);
+      if (data.alarmTime) state.alarmTime = data.alarmTime;
+      state.isRinging = Boolean(data.isRinging);
+    }
 
     setConnectionMode(true, state.espBaseUrl || window.location.host);
     updateSensorUI();
@@ -185,7 +191,9 @@ async function fetchStatus() {
 }
 
 async function sendAlarmConfig() {
+  state.lastAlarmUpdateAt = Date.now();
   if (!state.isConnected) {
+    state.alarmTimeDirty = false;
     updateAlarmUI();
     updateClockAndLcd();
     showToast(
@@ -205,6 +213,8 @@ async function sendAlarmConfig() {
       body,
     });
     if (!res.ok) throw new Error();
+    state.alarmTimeDirty = false;
+    state.lastAlarmUpdateAt = Date.now();
     updateAlarmUI();
     updateClockAndLcd();
     showToast(
@@ -268,8 +278,25 @@ els.connectBtn.addEventListener("click", () => {
   }
 });
 
+els.alarmTimeInput.addEventListener("input", () => {
+  state.alarmTimeDirty = true;
+});
+
+els.alarmTimeInput.addEventListener("change", () => {
+  state.alarmTimeDirty = true;
+});
+
+els.alarmTimeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    els.saveAlarmBtn.click();
+  }
+});
+
 els.alarmToggle.addEventListener("change", () => {
   state.alarmEnabled = els.alarmToggle.checked;
+  if (els.alarmTimeInput.value) {
+    state.alarmTime = els.alarmTimeInput.value;
+  }
   if (!state.alarmEnabled) state.isRinging = false;
   sendAlarmConfig();
 });
